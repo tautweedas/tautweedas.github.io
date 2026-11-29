@@ -1,0 +1,238 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Giulietta DPF/NOx Scope</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f4f4f1;--cd:#fff;--tx:#1b1b1a;--mu:#6b6b66;--ac:#c8102e;--ok:#1a8f4c;--wr:#c27a00;--bd:#e0e0da;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121212;--cd:#1c1c1c;--tx:#ececea;--mu:#9a9a94;--bd:#2c2c2a;--ac:#ff5068;--ok:#3ecf7a;--wr:#f5b83d}}
+:root[data-theme="dark"]{--bg:#121212;--cd:#1c1c1c;--tx:#ececea;--mu:#9a9a94;--bd:#2c2c2a;--ac:#ff5068;--ok:#3ecf7a;--wr:#f5b83d}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--cd);z-index:10}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--cd);border-bottom:1px solid var(--bd);padding:8px 12px}
+h1{font-size:16px;margin:0}#st{color:var(--mu);font-size:13px}
+nav{display:flex;gap:6px;margin-top:6px}nav button{flex:1}
+main{padding:10px 12px;max-width:900px;margin:auto}
+button,select,input{font:inherit;color:var(--tx);background:var(--cd);border:1px solid var(--bd);border-radius:8px;padding:8px 10px}
+button{cursor:pointer}button.p,nav button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.card{background:var(--cd);border:1px solid var(--bd);border-radius:10px;padding:10px;margin:8px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.t b{font-size:22px}.t small,.mu{color:var(--mu)}canvas{width:100%;height:28px;display:block}
+.chip{padding:4px 8px;font-size:12px;border-radius:99px}.chip.on{border-color:var(--ac);color:var(--ac)}.chip.s::before{content:"● ";color:var(--ok)}
+.ok{border-left:4px solid var(--ok)}.wr{border-left:4px solid var(--wr)}.bad{border-left:4px solid var(--ac)}
+pre,textarea{width:100%;box-sizing:border-box;background:var(--cd);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:8px;font:12px ui-monospace,monospace;max-height:260px;overflow:auto;white-space:pre-wrap}
+section{display:none}section.on{display:block}#ov{width:100%;height:190px;display:block;background:var(--cd);border:1px solid var(--bd);border-radius:10px}.lg{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}.lg button{padding:3px 8px;font-size:12px;border-radius:99px;border-width:2px}.lg button.off{opacity:.35}.sl{display:flex;justify-content:space-between;align-items:center;gap:6px}
+</style></head><body>
+<header><h1>🔧 Giulietta DPF / NOx Scope <small class="mu">v9</small></h1><div id="st">Not connected</div>
+<nav><button data-t="live" class="on">Live</button><button data-t="ana">Analysis</button><button data-t="dtc">Codes</button><button data-t="term">Term</button><button data-t="logs">Log</button></nav></header>
+<main>
+<div class="card" id="conn">
+<div class="row"><button class="p" id="bBle">Bluetooth LE</button><button id="bSer">USB / Serial</button><button id="bDemo">Demo</button><button id="bStop" hidden>Disconnect</button></div>
+<div class="row mu" style="align-items:center">Baud (serial) <select id="baud"><option>38400</option><option>115200</option><option>9600</option></select> Engine <select id="disp"><option value="2.0">2.0 JTDm</option><option value="1.6">1.6 JTDm</option></select></div>
+<div id="dx" class="mu" style="font-size:12px"></div><div id="err" style="color:var(--ac)"></div><pre id="cl" hidden style="max-height:140px"></pre><button id="bCl" hidden>Copy log</button>
+<div class="mu" id="hint" style="font-size:12px">Needs Chrome/Edge (Android or desktop) or, on iPhone, the free Bluefy browser (Safari can’t do Web Bluetooth). Web Bluetooth works with BLE adapters only (Vgate iCar Pro BLE 4.0, vLinker). Classic Bluetooth/WiFi adapters can’t be opened by a browser; use Demo to explore.</div></div>
+
+<section id="live" class="on"><div class="row"><button id="bRec" class="p">● Rec</button><button id="bPause">Pause</button><button id="bMark">Mark</button><button id="bAll">All PIDs</button><button id="bEss">Essentials</button><button id="bReset">Reset data</button></div><div class="mu" id="rate" style="font-size:12px"></div><canvas id="ov"></canvas><div class="lg" id="lg"></div><div class="mu" style="font-size:12px">Each trace is auto-scaled; tap names to show/hide. Tiles below show real values.</div><div class="row" id="chips"></div><div class="grid" id="tiles"></div>
+</section>
+<section id="logs"><div class="card"><div id="lstat" class="mu"></div><div class="row"><button class="p" id="bSave">Save CSV</button><button id="bStore">Keep in browser</button><button id="bClr">Clear current</button><button id="bDelAll">Delete all saved</button></div><div class="mu" style="font-size:12px">Rows include UTC time, regen flag and your Mark notes. Autosaves every ~30 cycles while recording.</div></div><div id="sess"></div><textarea id="csv" rows="6" hidden></textarea></section>
+
+<section id="ana"><div id="anaOut"><div class="card mu">Connect and drive/idle; analysis appears here.</div></div>
+<div class="card"><b>Regeneration events</b><div id="regs" class="mu">None detected yet (active regen = DPF inlet/EGT above 550 °C for 20 s+).</div></div></section>
+
+<section id="dtc"><div class="row"><button data-m="03">Stored</button><button data-m="07">Pending</button><button data-m="0A">Permanent</button><button id="bClrD">Clear codes</button></div><div id="dtcOut"></div></section>
+
+<section id="term"><div class="row"><input id="cmd" placeholder="e.g. ATRV or 010C" style="flex:1"><button id="bSend" class="p">Send</button></div><div class="row"><button class="pre">ATRV</button><button class="pre">ATDP</button><button class="pre">0101</button><button class="pre">0900</button></div><pre id="log"></pre></section>
+</main>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const enc=new TextEncoder(),dec=new TextDecoder();
+const t2=(a,b)=>a*256+b,tmp=(a,b)=>t2(a,b)/10-40,sg=(a,b)=>{const v=t2(a,b);return(v>32767?v-65536:v)/100};
+// pid, min bytes, channels [key,label,unit,decoder]
+const P=[
+['0C',2,[['rpm','RPM','rpm',b=>t2(b[0],b[1])/4]]],
+['0D',1,[['spd','Speed','km/h',b=>b[0]]]],
+['04',1,[['load','Engine load','%',b=>b[0]*100/255]]],
+['05',1,[['ect','Coolant','°C',b=>b[0]-40]]],
+['0F',1,[['iat','Intake air','°C',b=>b[0]-40]]],
+['0B',1,[['map','MAP (boost)','kPa',b=>b[0]]]],
+['10',2,[['maf','MAF','g/s',b=>t2(b[0],b[1])/100]]],
+['24',4,[['lam','Lambda wide','λ',b=>t2(b[0],b[1])/32768]]],
+['2C',1,[['egr','EGR cmd','%',b=>b[0]*100/255]]],
+['2D',1,[['egre','EGR error','%',b=>(b[0]-128)*100/128]]],
+['23',2,[['rail','Rail pressure','MPa',b=>t2(b[0],b[1])/100]]],
+['3C',2,[['cat1','Cat temp B1S1','°C',b=>tmp(b[0],b[1])]]],
+['3E',2,[['cat2','Cat temp B1S2','°C',b=>tmp(b[0],b[1])]]],
+['5C',1,[['oil','Oil temp','°C',b=>b[0]-40]]],
+['42',2,[['vb','Module voltage','V',b=>t2(b[0],b[1])/1000]]],
+['73',3,[['exh','Exhaust pressure','kPa',b=>t2(b[1],b[2])/10]]],
+['78',3,[['egt1','EGT sensor 1','°C',b=>b[0]&1?tmp(b[1],b[2]):null],['egt2','EGT sensor 2','°C',b=>b[0]&2&&b.length>4?tmp(b[3],b[4]):null]]],
+['7A',7,[['dp','DPF Δp','kPa',b=>b[0]&1?sg(b[1],b[2]):null],['dpi','DPF inlet p','kPa',b=>b[0]&2?t2(b[3],b[4])/100:null],['dpo','DPF outlet p','kPa',b=>b[0]&4?t2(b[5],b[6])/100:null]]],
+['7C',5,[['dti','DPF inlet T','°C',b=>b[0]&1?tmp(b[1],b[2]):null],['dto','DPF outlet T','°C',b=>b[0]&2?tmp(b[3],b[4]):null]]],
+['83',5,[['nox1','NOx sensor 1 (up)','ppm',b=>b[0]&1?t2(b[1],b[2]):null],['nox2','NOx sensor 2 (down)','ppm',b=>b[0]&2?t2(b[3],b[4]):null]]]
+];
+const DEF=['0C','0B','10','0F','05','7A','7C','78','83','24','73','0D'];
+const D={P2000:'NOx trap/catalyst efficiency below threshold (B1)',P2002:'DPF efficiency below threshold (B1)',P2200:'NOx sensor circuit (B1)',P2201:'NOx sensor range/performance (B1)',P2202:'NOx sensor circuit low (B1)',P2203:'NOx sensor circuit high (B1)',P2204:'NOx sensor circuit intermittent (B1)',P2452:'DPF differential pressure sensor circuit',P2453:'DPF pressure sensor range/performance',P2454:'DPF pressure sensor circuit low',P2455:'DPF pressure sensor circuit high',P2463:'DPF soot accumulation',P244A:'DPF differential pressure too low',P244B:'DPF differential pressure too high',P20EE:'SCR NOx catalyst efficiency below threshold (B1)',P0101:'MAF range/performance',P0102:'MAF circuit low',P0299:'Turbo underboost',P0401:'EGR flow insufficient',P0402:'EGR flow excessive'};
+let tp=null,demo=false,run=false,q=Promise.resolve(),buf='',waiter=null,sup=new Set(),on=new Set(),last={},hist={},rows=[],regs=[],cur=null,t0=Date.now();
+const H=300,SLOW=new Set(['05','0F','5C','42','23','2C','2D','3C','3E']),COL=['#e6194b','#3cb44b','#4363d8','#f58231','#911eb4','#0aa6a6','#c0a000','#f032e6','#808000','#9a6324','#6a6aff','#808080'],LB=k=>P.flatMap(d=>d[2]).find(c=>c[0]==k)[1];let rec=true,paused=false,cyc=0,sfx='1',proto='',dbg=false,inRegen=false,mk='',OV=new Set(),ALL=[];
+function setSt(s){$('#st').textContent=s}
+function err(s){$('#err').textContent=s||''}
+function onData(s){if(dbg)cl('RX '+JSON.stringify(s).slice(0,50));buf+=s;if(buf.includes('>')){const r=buf.split('>')[0];buf='';const w=waiter;waiter=null;w&&w(r)}}
+function send(c,to=4000){
+ if(demo)return new Promise(r=>setTimeout(()=>r(simResp(c)),50));
+ return new Promise((res,rej)=>{buf='';const t=setTimeout(()=>{waiter=null;rej(new Error('timeout '+c))},to);waiter=r=>{clearTimeout(t);res(r.trim())};tp.write(c+'\r').catch(rej)})}
+function ask(c,t){const p=q.then(()=>send(c,t));q=p.catch(()=>{});return p}
+function hx(r){let L=(r||'').split(/[\r\n]+/).map(s=>s.trim()).filter(s=>s&&!/SEARCH|BUS|ERROR|NO DATA|UNABLE|STOPPED/i.test(s));const mf=L.some(l=>/^0:/.test(l));const o=L.filter(l=>!(mf&&/^[0-9A-F]{3}$/i.test(l))).map(l=>l.replace(/^[0-9A-F]:/i,'').replace(/[^0-9A-F]/gi,'').toUpperCase());return mf?[o.join('')]:o}
+const by=h=>{const o=[];for(let j=0;j+1<h.length;j+=2)o.push(parseInt(h.substr(j,2),16));return o};
+function bytesOf(r,key){const h=hx(r).join(''),i=h.indexOf(key);return i<0?null:by(h.slice(i+key.length))}
+// ---- transports
+const BLEU=['0000fff0-0000-1000-8000-00805f9b34fb','0000ffe0-0000-1000-8000-00805f9b34fb','000018f0-0000-1000-8000-00805f9b34fb','e7810a71-73ae-499d-8c15-faa9aef0c3f2','6e400001-b5a3-f393-e0a9-e50e24dcca9e','49535343-fe7d-4ae5-8fa9-9fafd205e455','0000ae00-0000-1000-8000-00805f9b34fb','0000ff00-0000-1000-8000-00805f9b34fb','0000ffb0-0000-1000-8000-00805f9b34fb','0000ffe5-0000-1000-8000-00805f9b34fb','00005500-d102-11e1-9b23-00025b00a5a5'],
+ cl=m=>{const e=$('#cl');e.hidden=false;$('#bCl').hidden=false;e.textContent+=m+'\n'},
+ step=(l,p,ms)=>{setSt(l+'…');cl(l);return Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('Stuck at: '+l+'. Close other OBD apps, unplug/replug the adapter, then retry.')),ms))])};
+async function connBLE(){
+ const U=[...BLEU];dbg=true;$('#cl').textContent='';cl('Opening device list…');const wd=setTimeout(()=>cl('Still no device returned. If you already picked one, Bluefy is not handing it back to this page. Copy the URL shown at the top of this card and open it in a new Bluefy tab.'),15000);let d;try{d=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:U})}finally{clearTimeout(wd)}cl('Picked: '+(d.name||'unnamed'));
+ const g=await step('GATT connect',d.gatt.connect(),15000);let w,n,svs=[],CS=[];try{svs=await step('List services',g.getPrimaryServices(),8000)}catch(e){cl(e.message);for(const u of U){try{svs.push(await step('Service '+u.slice(4,8),g.getPrimaryService(u),4000))}catch(e2){}}}cl(svs.length+' service(s)');
+ for(const s of svs){let cs=[];try{cs=await step('Characteristics',s.getCharacteristics(),8000)}catch(e){cl(e.message)}for(const c of cs){const pr=c.properties;cl(' '+s.uuid.slice(4,8)+'/'+c.uuid.slice(4,8)+' '+['read','write','writeWithoutResponse','notify','indicate'].filter(k=>pr[k]).join(','));CS.push({s,c})}}
+ const nt=c=>c.properties.notify||c.properties.indicate,wr=c=>c.properties.write||c.properties.writeWithoutResponse,pairs=[];
+CS.filter(x=>nt(x.c)&&wr(x.c)).forEach(x=>pairs.push([x.c,x.c]));
+svs.forEach(s=>{const a=CS.filter(x=>x.s===s),n1=a.find(x=>nt(x.c)),w1=a.find(x=>wr(x.c));if(n1&&w1&&n1.c!==w1.c)pairs.push([n1.c,w1.c])});
+if(!pairs.length)throw new Error('No usable serial characteristic found (see log below). This adapter may be classic Bluetooth, not BLE.');
+d.addEventListener('gattserverdisconnected',()=>{run=false;setSt('Disconnected');ui(false)});
+let ok=0;
+for(const[n,w] of pairs){const h=e=>onData(dec.decode(e.target.value));
+ try{cl('Trying '+n.uuid.slice(4,8)+' / '+w.uuid.slice(4,8));n.addEventListener('characteristicvaluechanged',h);await step('Enable notifications',n.startNotifications(),8000);await new Promise(r=>setTimeout(r,300));
+  tp={write:async s=>{const b=enc.encode(s);for(let i=0;i<b.length;i+=20){const c=b.slice(i,i+20);try{await(w.properties.writeWithoutResponse?w.writeValueWithoutResponse(c):w.writeValue(c))}catch(e){await w.writeValue(c)}}},close:()=>d.gatt.disconnect()};
+  let r='';try{r=await send('ATZ',4000)}catch(e){if(!buf.trim())throw e;r='(no prompt) '+buf}cl('Adapter answered: '+r.replace(/\s+/g,' ').slice(0,40));ok=1;break}
+ catch(e){cl('No answer: '+e.message.slice(0,60));n.removeEventListener('characteristicvaluechanged',h);try{await n.stopNotifications()}catch(x){}}}
+if(!ok)throw new Error('Adapter did not answer on any characteristic (see log below). Close other OBD apps and retry.');
+ 
+ 
+ }
+async function connSer(){
+ const p=await navigator.serial.requestPort();await p.open({baudRate:+$('#baud').value});
+ const w=p.writable.getWriter(),r=p.readable.getReader();
+ (async()=>{try{for(;;){const{value,done}=await r.read();if(done)break;onData(dec.decode(value))}}catch(e){}})();
+ tp={write:s=>w.write(enc.encode(s)),close:async()=>{try{await r.cancel();w.releaseLock();await p.close()}catch(e){}}}}
+async function discover(){
+ sup.clear();
+ for(const b of [0,0x20,0x40,0x60,0x80,0xA0]){
+  const h=b.toString(16).padStart(2,'0').toUpperCase(),r=bytesOf(await ask('01'+h),'41'+h);
+  if(!r||r.length<4)break;
+  for(let i=0;i<32;i++)if(r[i>>3]&(0x80>>(i&7)))sup.add((b+i+1).toString(16).padStart(2,'0').toUpperCase());
+  if(!(r[3]&1))break}}
+async function start(f){
+ try{err();setSt('Connecting…');await f();
+  for(const c of ['ATZ','ATE0','ATL0','ATS0','ATH0','ATSP0','ATAT2'])await ask(c,c=='ATZ'?6000:3000);
+  await ask('0100',15000);proto=await ask('ATDP').catch(()=>'');setSt('Reading supported PIDs…');await discover();
+  on=new Set(P.map(d=>d[0]).filter(p=>sup.has(p)));if(!on.size)on=new Set(['0C','10','0B']);
+  chips();tiles();legend();ui(true);setSt((demo?'DEMO · ':'Connected · ')+sup.size+' PIDs supported');run=true;t0=Date.now();try{navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}loop()
+ }catch(e){err(e.message||String(e));setSt('Not connected')}}
+function ui(c){$('#hint').hidden=c;if(c){$('#cl').hidden=true;$('#bCl').hidden=true;dbg=false}$('#bStop').hidden=!c;['#bBle','#bSer','#bDemo'].forEach(s=>$(s).hidden=c)}
+// ---- polling
+async function loop(){
+ while(run){
+  const c0=Date.now(),row={t:((c0-t0)/1000).toFixed(1),time:new Date(c0).toISOString()};cyc++;
+  for(const d of P){
+   if(!on.has(d[0])||!run)continue;
+   const skip=SLOW.has(d[0])&&cyc%5!=1&&last[d[2][0][0]]!==undefined;let b=null;if(!skip)try{const r=await ask('01'+d[0]+sfx);if(r.includes('?')&&sfx){sfx='';continue}b=bytesOf(r,'41'+d[0])}catch(e){}
+   for(const[k,,,f] of d[2]){let v=last[k]??null;if(!skip){v=null;if(b&&b.length>=d[1]){v=f(b);if(!isFinite(v))v=null}last[k]=v}row[k]=v==null?'':+v.toFixed(2);(hist[k]=hist[k]||[]).push(v);if(hist[k].length>H)hist[k].shift()}}
+  (hist.ts=hist.ts||[]).push(Date.now());if(hist.ts.length>H)hist.ts.shift();row.regen=inRegen?1:0;row.mark=mk;mk='';
+  if(rec){rows.push(row);if(rows.length>20000)rows.shift()}
+  if(!paused)render();analyze();$('#rate').textContent=`cycle ${((Date.now()-c0)/1000).toFixed(2)} s · ${rows.length} rows${rec?' · REC':' · not recording'}`;
+  if(rec&&cyc>0&&cyc%30==0)keep('gdpf:auto')}}
+function chips(){$('#chips').innerHTML='';P.forEach(d=>{const b=document.createElement('button');b.className='chip'+(on.has(d[0])?' on':'')+(sup.has(d[0])?' s':'');b.textContent=d[2][0][1]+' '+d[0];b.onclick=()=>{on.has(d[0])?on.delete(d[0]):on.add(d[0]);chips();tiles();legend()};$('#chips').append(b)})}
+function tiles(){$('#tiles').innerHTML='';P.filter(d=>on.has(d[0])).forEach(d=>d[2].forEach(([k,l,u])=>{const e=document.createElement('div');e.className='card t';e.innerHTML=`<small>${l}</small><br><b id="v_${k}">—</b> <small>${u}</small><canvas id="c_${k}"></canvas>`;$('#tiles').append(e)}))}
+function spark(cv,a){const x=cv.getContext('2d'),w=cv.width=cv.clientWidth*2,h=cv.height=56;x.clearRect(0,0,w,h);const v=a.filter(n=>n!=null);if(v.length<2)return;let lo=Math.min(...v),hi=Math.max(...v);if(hi==lo)hi=lo+1;x.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue('--ac');x.lineWidth=3;x.beginPath();a.forEach((n,i)=>{if(n!=null)x.lineTo(i/Math.max(a.length-1,1)*w,h-4-(n-lo)/(hi-lo)*(h-8))});x.stroke()}
+function render(){P.filter(d=>on.has(d[0])).forEach(d=>d[2].forEach(([k])=>{const e=$('#v_'+k);if(!e)return;const v=last[k];e.textContent=v==null?'—':(Math.abs(v)>=100?v.toFixed(0):v.toFixed(1));spark($('#c_'+k),hist[k]||[])}));drawOv()}
+// ---- analysis
+const F=v=>v!=null&&isFinite(v);
+function analyze(){
+ const L=last,out=[],now=Date.now(),T=[L.dti,L.egt1,L.cat1].filter(F);
+ if(T.length){const m=Math.max(...T);
+  if(m>550){if(!cur)cur={s:now,max:m};cur.max=Math.max(cur.max,m)}
+  else if(cur&&m<500){if(now-cur.s>20000)regs.push({...cur,e:now});cur=null}}
+ const rg=cur&&now-cur.s>20000;inRegen=!!rg;
+ out.push([rg?'wr':'ok','DPF regeneration',rg?`Active regen for ${((now-cur.s)/1000).toFixed(0)} s, peak ${cur.max.toFixed(0)} °C. Keep driving; NOx/lambda readings are unreliable during this.`:(T.length?`Not regenerating (hottest exhaust point ${Math.max(...T).toFixed(0)} °C).`:'No DPF/EGT temperature PID available on this ECU (try 7C, 78, 3C).')]);
+ if(F(L.maf)&&F(L.map)&&F(L.rpm)&&F(L.iat)&&L.rpm>1000&&((F(L.egr)&&L.egr<5)||(F(L.load)&&L.load>70))){
+  const vd=+$('#disp').value/1000,calc=L.map*1000/(287*(L.iat+273.15))*vd*0.85*L.rpm/120*1000,r=L.maf/calc*100;
+  out.push([r<65||r>135?'bad':r<75||r>125?'wr':'ok','Airflow plausibility',`MAF ${L.maf.toFixed(1)} g/s vs ${calc.toFixed(1)} g/s expected from MAP/RPM/IAT (${r.toFixed(0)} %). ${r<75?'Low: dirty/failing MAF, or air leaking in after the MAF (hose/intercooler).':r>125?'High: MAF over-reading, or MAP sensor/boost reading low.':'Consistent (rough ±25 % estimate, VE 0.85).'}`])}
+ else out.push(['wr','Airflow plausibility','Needs RPM>1000, MAF/MAP/IAT, and either EGR closed (cmd <5 %) or load >70 %. EGR flow makes MAF read below theory, so test on a hard pull.']);
+ if(F(L.dp)&&F(L.maf)){
+  const d=L.dp,m=L.maf;
+  out.push([m>25&&d<0.3?'bad':m<15&&d>4?'bad':'ok','DPF back-pressure',`Δp ${d.toFixed(2)} kPa at ${m.toFixed(1)} g/s airflow. ${m>25&&d<0.3?'Almost no Δp under flow: suspect a hole/leak before the DPF, loose pipe/clamp, or a blocked/disconnected Δp sensor hose.':m<15&&d>4?'High Δp at low flow: soot-loaded DPF.':'Looks reasonable.'}`])}
+ if(F(L.exh)&&F(L.map))out.push(['ok','Exhaust pressure',`${L.exh.toFixed(1)} kPa abs, ${(L.exh-L.map).toFixed(1)} kPa above MAP. Compare repeatedly at same RPM/load; a leak lowers it.`]);
+ if(F(L.nox1)||F(L.nox2)){
+  const a=L.nox1,b=L.nox2,bad=v=>v!=null&&(v>=65000||v===0);
+  let s=`Up ${F(a)?a+' ppm':'—'}, down ${F(b)?b+' ppm':'—'}. `,lv='ok';
+  if(rg){s+='Ignore during regen.';lv='wr'}
+  else if(F(a)&&F(b)&&a>=60){const e=(1-b/a)*100;s+=`Conversion ≈ ${e.toFixed(0)} %. `;if(e<20){lv='bad';s+='Near zero: NOx trap/SCR not converting, or an exhaust leak/hole between the sensors, or sensors mixed up.'}else if(e<50){lv='wr';s+='Low-ish: watch whether it improves when fully hot (>300 °C).'}}
+  else s+='Need an upstream reading ≥60 ppm to compute efficiency (drive under load).';
+  if(bad(a)||bad(b)){lv='wr';s+=' A sensor reports 0 or max: not warmed up or no valid signal.'}
+  out.push([lv,'NOx sensors',s])}
+ if(F(L.lam))out.push(['ok','Lambda',`λ ${L.lam.toFixed(2)}. This PID tops out at 2.0, so a lean diesel at idle may read pinned near 2; useful mainly under load or during regen.`]);
+ $('#anaOut').innerHTML=out.map(o=>`<div class="card ${o[0]}"><b>${o[1]}</b><br>${o[2]}</div>`).join('');
+ const R=[...regs,...(cur?[{...cur,e:now,live:1}]:[])];
+ if(R.length)$('#regs').innerHTML=R.map(r=>`${new Date(r.s).toLocaleTimeString()} · ${((r.e-r.s)/60000).toFixed(1)} min · peak ${r.max.toFixed(0)} °C${r.live?' (in progress)':''}`).join('<br>')}
+// ---- DTC
+const dtc=h=>'PCBU'[h>>14]+((h>>12)&3)+(h&4095).toString(16).toUpperCase().padStart(3,'0');
+async function readDtc(m){
+ $('#dtcOut').innerHTML='<div class="card mu">Reading…</div>';
+ try{const r=await ask(m,8000),key=(parseInt(m,16)+0x40).toString(16).toUpperCase().padStart(2,'0'),codes=[];
+  for(const l of hx(r)){if(!l.startsWith(key))continue;let b=by(l.slice(2));const n=b[0];if(/CAN/i.test(proto)&&n<=(b.length-1)>>1)b=b.slice(1,1+2*n);else if(b.length%2)b=b.slice(1);for(let i=0;i<b.length;i+=2){const h=b[i]*256+b[i+1];if(h)codes.push(dtc(h))}}
+  const u=[...new Set(codes)];
+  $('#dtcOut').innerHTML=u.length?u.map(c=>`<div class="card bad"><b>${c}</b><br>${D[c]||'Look up this code for your Giulietta.'}</div>`).join(''):'<div class="card ok">No codes in this list.</div>'}
+ catch(e){$('#dtcOut').innerHTML=`<div class="card bad">${e.message}</div>`}}
+let armed=0;
+$('#bClrD').onclick=async e=>{if(!armed){armed=1;e.target.textContent='Tap again to confirm';setTimeout(()=>{armed=0;e.target.textContent='Clear codes'},4000);return}armed=0;e.target.textContent='Clear codes';const r=await ask('04',8000).catch(x=>x.message);$('#dtcOut').innerHTML=`<div class="card">Clear sent: ${r}</div>`};
+$$('[data-m]').forEach(b=>b.onclick=()=>readDtc(b.dataset.m));
+// ---- terminal / ui
+async function term(c){const l=$('#log');l.textContent+='> '+c+'\n';try{l.textContent+=(await ask(c,8000))+'\n'}catch(e){l.textContent+='! '+e.message+'\n'}l.scrollTop=1e9}
+$('#bSend').onclick=()=>{const c=$('#cmd').value.trim();if(c)term(c.toUpperCase());$('#cmd').value=''};
+$$('.pre').forEach(b=>b.onclick=()=>term(b.textContent));
+$$('nav button').forEach(b=>b.onclick=()=>{$$('nav button').forEach(x=>x.classList.toggle('on',x==b));$$('section').forEach(s=>s.classList.toggle('on',s.id==b.dataset.t))});
+$('#bBle').onclick=()=>navigator.bluetooth?start(connBLE):err('This browser has no Web Bluetooth (iPhone Safari never does). Open this same link in the free Bluefy browser from the App Store, then tap Bluetooth LE again.');
+$('#bSer').onclick=()=>navigator.serial?start(connSer):err('Web Serial not available in this browser.');
+$('#bCl').onclick=()=>{const t=$('#cl').textContent;try{navigator.clipboard.writeText(t)}catch(e){}const r=document.createRange();r.selectNodeContents($('#cl'));getSelection().removeAllRanges();getSelection().addRange(r)};
+$('#bDemo').onclick=()=>{demo=true;start(async()=>{})};
+$('#bStop').onclick=async()=>{run=false;await q;try{tp&&await tp.close()}catch(e){}tp=null;demo=false;ui(false);setSt('Disconnected')};
+function legend(){ALL=P.filter(d=>on.has(d[0])).flatMap(d=>d[2].map(c=>c[0]));OV=new Set([...OV].filter(k=>ALL.includes(k)));if(!OV.size)['dp','dti','nox1','nox2','maf','rpm','map','egt1','lam'].forEach(k=>ALL.includes(k)&&OV.add(k));
+ $('#lg').innerHTML='';ALL.forEach((k,i)=>{const b=document.createElement('button');b.textContent=LB(k);b.style.borderColor=COL[i%12];b.className=OV.has(k)?'':'off';b.onclick=()=>{OV.has(k)?OV.delete(k):OV.add(k);legend()};$('#lg').append(b)})}
+function drawOv(){const cv=$('#ov'),w=cv.width=cv.clientWidth*2,h=cv.height=380,x=cv.getContext('2d'),ts=hist.ts||[];x.clearRect(0,0,w,h);if(ts.length<2)return;x.lineWidth=2.5;
+ ALL.forEach((k,i)=>{if(!OV.has(k))return;const a=hist[k]||[],v=a.filter(n=>n!=null);if(v.length<2)return;let lo=Math.min(...v),hi=Math.max(...v);if(hi==lo)hi=lo+1;x.strokeStyle=COL[i%12];x.beginPath();a.forEach((n,j)=>{if(n!=null)x.lineTo((ts.length-a.length+j)/(ts.length-1)*w,h-10-(n-lo)/(hi-lo)*(h-20))});x.stroke()})}
+const toCsv=rs=>{const k=['time','t',...new Set(rs.flatMap(r=>Object.keys(r)).filter(x=>!['t','time','mark','regen'].includes(x))),'regen','mark'];return k.join(',')+'\n'+rs.map(r=>k.map(x=>String(r[x]??'').replace(/,/g,';')).join(',')).join('\n')};
+function keep(key){try{localStorage.setItem(key,JSON.stringify({rows,regs:regs.map(r=>({s:r.s,e:r.e,max:r.max}))}));return 1}catch(e){return 0}}
+async function saveCsv(rs,name){if(!rs.length){err('Nothing recorded yet.');return}err();const text=toCsv(rs);let dl=null;try{dl=await claude.use('downloads')}catch(e){}
+ if(dl)try{await dl.save({filename:name,data:text});return}catch(e){if(e.code=='declined')return}
+ const a=$('#csv');a.hidden=false;a.value=text;a.select();try{document.execCommand('copy')}catch(e){}err('Direct save unavailable here: CSV selected below (copy attempted). Paste it into a file.')}
+function showLogs(){const n=rows.length;$('#lstat').textContent=`${rec?'Recording':'Not recording'} · ${n} rows in memory`;let h='';
+ try{Object.keys(localStorage).filter(k=>k.startsWith('gdpf:')).sort().reverse().forEach(k=>{try{const s=JSON.parse(localStorage.getItem(k));h+=`<div class="card sl"><span>${k=='gdpf:auto'?'Autosave':new Date(+k.slice(5)).toLocaleString()} · ${s.rows.length} rows</span><span><button data-s="${k}" class="x">CSV</button> <button data-s="${k}" class="d">Delete</button></span></div>`}catch(e){}})}catch(e){}
+ $('#sess').innerHTML=h;$$('#sess .x').forEach(b=>b.onclick=()=>saveCsv(JSON.parse(localStorage.getItem(b.dataset.s)).rows,'giulietta-log-'+Date.now()+'.csv'));$$('#sess .d').forEach(b=>b.onclick=()=>{localStorage.removeItem(b.dataset.s);showLogs()})}
+$('[data-t=logs]').addEventListener('click',showLogs);
+$('#bSave').onclick=()=>saveCsv(rows,'giulietta-log-'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.csv');
+$('#bStore').onclick=()=>{keep('gdpf:'+Date.now())?showLogs():err('Browser storage full or blocked.')};
+$('#bRec').onclick=e=>{rec=!rec;e.target.classList.toggle('p',rec);showLogs()};
+$('#bPause').onclick=e=>{paused=!paused;e.target.textContent=paused?'Resume':'Pause'};
+$('#bMark').onclick=e=>{mk='MARK '+new Date().toLocaleTimeString();e.target.textContent='✓ Marked';setTimeout(()=>e.target.textContent='Mark',1200)};
+$('#bAll').onclick=()=>{on=new Set(P.map(d=>d[0]).filter(p=>sup.has(p)));chips();tiles();legend()};
+$('#bEss').onclick=()=>{on=new Set(DEF.filter(p=>sup.has(p)));chips();tiles();legend()};
+function resetData(){rows=[];regs=[];cur=null;inRegen=false;mk='';cyc=0;t0=Date.now();for(const k in hist)delete hist[k];try{localStorage.removeItem('gdpf:auto')}catch(e){}$('#regs').textContent='None detected yet (active regen = DPF inlet/EGT above 550 °C for 20 s+).';$('#csv').value='';$('#csv').hidden=true;err();render();showLogs()}
+function twoTap(id,label,fn){const btn=$(id);let a=0;btn.onclick=()=>{if(!a){a=1;btn.textContent='Tap again to confirm';setTimeout(()=>{a=0;btn.textContent=label},4000);return}a=0;btn.textContent=label;fn()}}
+twoTap('#bReset','Reset data',resetData);twoTap('#bClr','Clear current',resetData);
+twoTap('#bDelAll','Delete all saved',()=>{try{Object.keys(localStorage).filter(k=>k.startsWith('gdpf:')).forEach(k=>localStorage.removeItem(k))}catch(e){}showLogs()});
+(()=>{let fr=false;try{fr=window.top!==window}catch(e){fr=true}$('#dx').innerHTML='v9 · Web Bluetooth: '+(navigator.bluetooth?'yes':'no')+' · '+(fr?'embedded in a frame<br><span id="du" style="user-select:all;-webkit-user-select:all;word-break:break-all">'+location.href+'</span> <button id="bDu">Copy URL</button>':'top-level page');const bu=$('#bDu');if(bu)bu.onclick=()=>{const r=document.createRange();r.selectNodeContents($('#du'));getSelection().removeAllRanges();getSelection().addRange(r);try{navigator.clipboard.writeText(location.href)}catch(e){}bu.textContent='Copied (or long-press the text)'}})();
+// ---- demo simulator
+const e2=v=>{v=Math.max(0,Math.round(v));return[v>>8&255,v&255]},TT=v=>e2((v+40)*10);
+const SIM={
+'04':()=>[191],'2C':()=>[0],'0C':(t)=>e2(4*(1700+250*Math.sin(t/7))),'0D':t=>[Math.round(60+15*Math.sin(t/9))],'0B':t=>[Math.round(125+35*Math.sin(t/7))],
+'0F':()=>[55],'05':()=>[130],'10':t=>e2(97*(125+35*Math.sin(t/7))*1000/(287*288.15)*.0017*(1700+250*Math.sin(t/7))/120*1000),
+'24':(t,r)=>[...e2(Math.min(65535,32768*(1.9+.1*Math.sin(t/7)-(r?.6:0)))),0,0],'73':t=>[1,...e2(1180+90*Math.sin(t/7))],
+'78':(t,r)=>[1,...TT(r?640:330),...TT(r?610:300),0,0,0,0],
+'7A':(t,r)=>[7,...e2(100*(1+.3*Math.sin(t/7)+(r?.4:0))),...e2(10900),...e2(10800)],
+'7C':(t,r)=>[15,...TT(r?600+20*Math.sin(t):290),...TT(r?625:270),0,0,0,0],
+'83':(t,r)=>{const n=r?25:230+30*Math.sin(t/7);return[15,...e2(n),...e2(n*.42),0,0,0,0]}};
+function simResp(c){
+ const t=(Date.now()-t0)/1000,r=t%180>70&&t%180<140;
+ if(/^AT/.test(c))return c=='ATZ'?'ELM327 v1.5':c=='ATDP'?'AUTO, ISO 15765-4 (CAN 11/500)':'OK';
+ if(c=='03')return '43 01 20 00 00 00 00';if(c=='07'||c=='0A')return '47 00 00 00 00 00 00';if(c=='04')return '44';
+ const m=c.match(/^01([0-9A-F]{2})1?$/);if(!m)return 'NO DATA';const p=parseInt(m[1],16);
+ if(p%32==0){let x=0;for(let i=0;i<32;i++)if(SIM[(p+i+1).toString(16).toUpperCase().padStart(2,'0')])x|=1<<(31-i);if(Object.keys(SIM).some(k=>parseInt(k,16)>p+32))x|=1;return '41 '+m[1]+' '+[24,16,8,0].map(s=>((x>>>s)&255).toString(16).padStart(2,'0')).join(' ').toUpperCase()}
+ const f=SIM[m[1]];return f?'41 '+m[1]+' '+f(t,r).map(v=>v.toString(16).padStart(2,'0')).join(' ').toUpperCase():'NO DATA'}
+</script></body></html>
